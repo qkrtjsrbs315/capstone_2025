@@ -12,6 +12,17 @@ public class UserDTO {
     @AllArgsConstructor
     @Getter
     @Setter
+    public static class userInfoDTO{
+
+        String userId;       // 예: 202310925 (li.major의 data-uid)
+        String userName;     // 예: 박선균 (li.name에서 '님' 제거)
+        String major;        // 예: 컴퓨터과학전공 (li.major 텍스트)
+        String profileImg;    // 예: https://smul.smu.ac.kr/CmnPhoto/elinkphoto.do?p=...
+    }
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Getter
+    @Setter
     public static class LoginRequest {
         private String userId;
         private String userPassword;

@@ -3,6 +3,7 @@ package com.smu.capstone.controller;
 
 import com.smu.capstone.dto.CrawlingRequestDTO;
 import com.smu.capstone.dto.CrawlingResponseDTO;
+import com.smu.capstone.dto.UserDTO;
 import com.smu.capstone.service.EcampusCrawlerService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,8 +19,20 @@ public class EcampusCrawlerController {
     }
 
     @PostMapping
-    public ResponseEntity<CrawlingResponseDTO> crawl(@RequestBody CrawlingRequestDTO request) throws Exception {
-        CrawlingResponseDTO result = service.crawl(request);
+    public ResponseEntity<CrawlingResponseDTO> crawlLecture(@RequestBody CrawlingRequestDTO request) throws Exception {
+        System.out.println(request);
+        System.out.println(request.getUserId()+request.getUserPw());
+        CrawlingResponseDTO result = service.crawlLecture(request);
         return ResponseEntity.ok(result);
     }
+
+    @PostMapping("/profile")
+    public ResponseEntity<UserDTO.userInfoDTO> crawlProfileInfo(@RequestBody CrawlingRequestDTO request) throws Exception {
+        System.out.println(request);
+        System.out.println(request.getUserId()+request.getUserPw());
+        UserDTO.userInfoDTO result = service.fetchUserInfo(request);
+        return ResponseEntity.ok(result);
+    }
+
+
 }

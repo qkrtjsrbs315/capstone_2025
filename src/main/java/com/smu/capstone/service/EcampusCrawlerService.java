@@ -11,7 +11,7 @@ import java.util.List;
 @Service
 public class EcampusCrawlerService {
 
-    public CrawlingResponseDTO crawl(CrawlingRequestDTO req) throws Exception {
+    public CrawlingResponseDTO crawlLecture(CrawlingRequestDTO req) throws Exception {
         // 실제 크롤링
         List<CourseDTO> courses = EcampusCrawlerUtil.collect(req.getUserId(), req.getUserPw());
 
@@ -21,5 +21,13 @@ public class EcampusCrawlerService {
         res.setCourseCount(courses != null ? courses.size() : 0);
         res.setGeneratedAt(OffsetDateTime.now());
         return res;
+    }
+
+    public UserDTO.userInfoDTO fetchUserInfo(CrawlingRequestDTO request) throws Exception {
+        UserDTO.userInfoDTO userInfoDTO = EcampusCrawlerUtil.fetchPortalUserInfo(request.getUserId(), request.getUserPw());
+//        CrawlingResponseDTO res = new CrawlingResponseDTO();
+
+        return userInfoDTO;
+
     }
 }
