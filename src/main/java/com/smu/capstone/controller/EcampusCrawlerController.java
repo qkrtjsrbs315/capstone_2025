@@ -27,10 +27,10 @@ public class EcampusCrawlerController {
     }
 
     @PostMapping("/profile")
-    public ResponseEntity<UserDTO.userInfoDTO> crawlProfileInfo(@RequestBody CrawlingRequestDTO request) throws Exception {
+    public ResponseEntity<UserDTO.UserInfo> crawlProfileInfo(@RequestBody CrawlingRequestDTO request) throws Exception {
         System.out.println(request);
         System.out.println(request.getUserId()+request.getUserPw());
-        UserDTO.userInfoDTO result = service.fetchUserInfo(request);
+        UserDTO.UserInfo result = service.fetchUserInfo(request);
         return ResponseEntity.ok(result);
     }
 

@@ -192,18 +192,9 @@ public class EcampusCrawlerUtil {
     // (신규) PORTAL SSO: 로그인(버튼 폼) → auto-submit 추적 → 유저 정보 파싱
     // ============================================================
 
-    /** 외부에서 호출할 API: 포털에서 유저 정보만 가져오기 */
-    public static UserDTO.userInfoDTO fetchPortalUserInfo(String userId, String userPassword) throws Exception {
-        UserDTO.userInfoDTO userInfo= fetchPortalUserInfo(userId, userPassword, false);
-        System.out.println(userInfo.getUserId());
-        System.out.println(userInfo.getMajor());
-        System.out.println(userInfo.getUserName());
-        System.out.println(userInfo.getProfileImg());
-        return userInfo;
-    }
 
     /** 디버깅 HTML 덤프 옵션 포함 오버로드 */
-    public static UserDTO.userInfoDTO fetchPortalUserInfo(String userId, String userPassword, boolean dumpDebugHtml) throws Exception {
+    public static UserDTO.UserInfo fetchPortalUserInfo(String userId, String userPassword, boolean dumpDebugHtml) throws Exception {
         try (CloseableHttpClient http = HttpClients.createDefault()) {
             HttpClientContext ctx = HttpClientContext.create();
 
@@ -284,7 +275,7 @@ public class EcampusCrawlerUtil {
                 user.put("profileImg", abs);
             }
 
-            return new UserDTO.userInfoDTO(
+            return new UserDTO.UserInfo(
                     user.get("userId"),
                     user.get("userName"),
                     user.get("major"),
