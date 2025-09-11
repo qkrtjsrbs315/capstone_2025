@@ -15,6 +15,9 @@ public class CourseDTO {
     private String link;         // 과목 링크
     private List<AssignmentDTO> assignments = new ArrayList<>();
 
+    // ✅ 추가: 진도(학습진도) 목록
+    private List<ProgressRowDTO> progressRows = new ArrayList<>();
+
     public CourseDTO() {}
     public CourseDTO(String title, String professor, String link) {
         this.title = title;
@@ -22,5 +25,11 @@ public class CourseDTO {
         this.link = link;
     }
 
-
+    // 선택) 편의 메서드
+    public void addAssignment(AssignmentDTO a) {
+        if (a != null) assignments.add(a);
+    }
+    public void addProgressRow(ProgressRowDTO p) {
+        if (p != null) progressRows.add(p);
+    }
 }

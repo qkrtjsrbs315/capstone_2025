@@ -1,8 +1,210 @@
+//// src/main/java/com/smu/capstone/utils/EcampusCrawlerUtil.java
+//package com.smu.capstone.utils;
+//
+//import com.smu.capstone.dto.AssignmentDTO;
+//import com.smu.capstone.dto.CourseDTO;
+//import com.smu.capstone.dto.UserDTO;
+//import org.apache.hc.client5.http.classic.methods.*;
+//import org.apache.hc.client5.http.entity.UrlEncodedFormEntity;
+//import org.apache.hc.client5.http.impl.classic.*;
+//import org.apache.hc.client5.http.protocol.HttpClientContext;
+//import org.apache.hc.core5.http.*;
+//import org.apache.hc.core5.http.io.entity.EntityUtils;
+//import org.apache.hc.core5.http.message.BasicNameValuePair;
+//import org.jsoup.Jsoup;
+//import org.jsoup.nodes.*;
+//import org.jsoup.select.Elements;
+//
+//import java.io.*;
+//import java.net.URI;
+//import java.nio.charset.StandardCharsets;
+//import java.util.*;
+//import java.util.regex.Matcher;
+//import java.util.regex.Pattern;
+//
+//public class EcampusCrawlerUtil {
+//
+//    // ====== (기존) 이캠퍼스 크롤링 상수 ======
+//    private static final String LOGIN_URL = "https://ecampus.smu.ac.kr/login/index.php";
+//    private static final String MAIN_URL  = "https://ecampus.smu.ac.kr/index.php";
+//    private static final String ASSIGN_URL_TEMPLATE = "https://ecampus.smu.ac.kr/mod/assign/index.php?id=%s";
+//
+//    // ====== (신규) 포털 SSO 상수 ======
+//    private static final String LOGIN_PORTAL_URL = "https://smsso.smu.ac.kr/svc/tk/Auth.do?ac=Y&ifa=N&id=portal&";
+//    private static final String MAIN_PORTAL_URL  = "https://portal.smu.ac.kr/p/S00/";
+//
+//    private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+//    private static final int    AUTO_SUBMIT_MAX_HOPS = 5;
+//
+//    // =========================
+//    // (기존) 이캠퍼스 수집 메서드
+//    // =========================
+//    public static List<CourseDTO> collect(String username, String password) throws Exception {
+//        List<CourseDTO> courses = new ArrayList<>();
+//
+//        try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
+//            HttpClientContext context = HttpClientContext.create();
+//
+//            // 1) 로그인 (이캠퍼스)
+//            HttpPost loginPost = new HttpPost(LOGIN_URL);
+//            List<NameValuePair> params = Arrays.asList(
+//                    new BasicNameValuePair("username", username),
+//                    new BasicNameValuePair("password", password)
+//            );
+//            loginPost.setEntity(new UrlEncodedFormEntity(params));
+//            try (ClassicHttpResponse loginResponse = httpClient.executeOpen(null, loginPost, context)) {
+//                EntityUtils.consumeQuietly(loginResponse.getEntity());
+//            }
+//
+//            // 2) 메인 페이지
+//            HttpGet getMain = new HttpGet(MAIN_URL);
+//            try (ClassicHttpResponse response = httpClient.executeOpen(null, getMain, context)) {
+//                String html = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+//                Document doc = Jsoup.parse(html);
+//                Elements courseBoxes = doc.select(".course_box");
+//
+//                for (Element box : courseBoxes) {
+//                    Element linkTag = box.selectFirst("a.course_link");
+//                    Element titleTag = box.selectFirst("h3");
+//                    Element professorTag = box.selectFirst("p.prof");
+//                    if (linkTag == null || titleTag == null) continue;
+//
+//                    String courseTitle = titleTag.text().trim();
+//                    String courseLink = linkTag.attr("href").trim();
+//                    String professor  = professorTag != null ? professorTag.text().trim() : "";
+//
+//                    CourseDTO course = new CourseDTO(courseTitle, professor, courseLink);
+//
+//                    // 3) 과제 테이블 파싱
+//                    Matcher matcher = Pattern.compile("id=(\\d+)").matcher(courseLink);
+//                    if (matcher.find()) {
+//                        String courseId = matcher.group(1);
+//                        String assignUrl = String.format(ASSIGN_URL_TEMPLATE, courseId);
+//                        HttpGet getAssign = new HttpGet(assignUrl);
+//
+//                        try (ClassicHttpResponse assignResp = httpClient.executeOpen(null, getAssign, context)) {
+//                            String assignHtml = EntityUtils.toString(assignResp.getEntity(), StandardCharsets.UTF_8);
+//                            Document assignDoc = Jsoup.parse(assignHtml);
+//                            Elements rows = assignDoc.select("table.generaltable tbody tr");
+//
+//                            if (!rows.isEmpty()) {
+//                                List<AssignmentDTO> assigns = new ArrayList<>();
+//                                for (Element row : rows) {
+//                                    String name = Optional.ofNullable(row.selectFirst("td.c1 a"))
+//                                            .map(Element::text).orElse("과제명 없음").trim();
+//                                    String due = Optional.ofNullable(row.selectFirst("td.c2"))
+//                                            .map(Element::text).orElse("종료일시 없음").trim();
+//                                    String status = Optional.ofNullable(row.selectFirst("td.c3"))
+//                                            .map(Element::text).orElse("제출여부 없음").trim();
+//                                    assigns.add(new AssignmentDTO(name, due, status));
+//                                }
+//                                course.setAssignments(assigns);
+//                            }
+//                        }
+//                    }
+//                    courses.add(course);
+//                }
+//            }
+//        }
+//        return courses;
+//    }
+//
+//    // =========================
+//    // (기존) 파일로 저장 실행
+//    // =========================
+//    public static void runCrawler(String username, String password) throws Exception {
+//        try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
+//            HttpClientContext context = HttpClientContext.create();
+//            HttpPost loginPost = new HttpPost(LOGIN_URL);
+//            List<NameValuePair> params = Arrays.asList(
+//                    new BasicNameValuePair("username", username),
+//                    new BasicNameValuePair("password", password)
+//            );
+//            loginPost.setEntity(new UrlEncodedFormEntity(params));
+//            try (ClassicHttpResponse loginResponse = httpClient.executeOpen(null, loginPost, context)) {
+//                EntityUtils.consumeQuietly(loginResponse.getEntity());
+//            }
+//
+//            HttpGet getMain = new HttpGet(MAIN_URL);
+//            try (ClassicHttpResponse response = httpClient.executeOpen(null, getMain, context)) {
+//                String html = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+//                Document doc = Jsoup.parse(html);
+//                Elements courseBoxes = doc.select(".course_box");
+//
+//                List<String> results = new ArrayList<>();
+//
+//                for (Element box : courseBoxes) {
+//                    Element linkTag = box.selectFirst("a.course_link");
+//                    Element titleTag = box.selectFirst("h3");
+//                    Element professorTag = box.selectFirst("p.prof");
+//
+//                    if (linkTag == null || titleTag == null) continue;
+//
+//                    String courseTitle = titleTag.text().trim();
+//                    String courseLink  = linkTag.attr("href").trim();
+//                    String professor   = professorTag != null ? professorTag.text().trim() : "";
+//
+//                    results.add(String.format("[과목명] %s\n[교수명] %s\n[링크] %s\n", courseTitle, professor, courseLink));
+//
+//                    Matcher matcher = Pattern.compile("id=(\\d+)").matcher(courseLink);
+//                    if (matcher.find()) {
+//                        String courseId = matcher.group(1);
+//                        String assignUrl = String.format(ASSIGN_URL_TEMPLATE, courseId);
+//                        HttpGet getAssign = new HttpGet(assignUrl);
+//
+//                        try (ClassicHttpResponse assignResp = httpClient.executeOpen(null, getAssign, context)) {
+//                            String assignHtml = EntityUtils.toString(assignResp.getEntity(), StandardCharsets.UTF_8);
+//                            Document assignDoc = Jsoup.parse(assignHtml);
+//                            Elements rows = assignDoc.select("table.generaltable tbody tr");
+//
+//                            if (rows.isEmpty()) {
+//                                results.add("    - 과제가 없습니다.\n");
+//                            } else {
+//                                for (Element row : rows) {
+//                                    String name = Optional.ofNullable(row.selectFirst("td.c1 a"))
+//                                            .map(Element::text).orElse("과제명 없음").trim();
+//                                    String due = Optional.ofNullable(row.selectFirst("td.c2"))
+//                                            .map(Element::text).orElse("종료일시 없음").trim();
+//                                    String status = Optional.ofNullable(row.selectFirst("td.c3"))
+//                                            .map(Element::text).orElse("제출여부 없음").trim();
+//
+//                                    results.add(String.format(
+//                                            "    - 과제명: %s\n      종료일시: %s\n      제출여부: %s\n",
+//                                            name, due, status
+//                                    ));
+//                                }
+//                            }
+//                        }
+//                    }
+//                    results.add("=".repeat(50));
+//                }
+//
+//                try (BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(
+//                        new FileOutputStream("assignments_result.txt"), StandardCharsets.UTF_8))) {
+//                    for (String line : results) writer.write(line + "\n");
+//                }
+//                System.out.println("✅ 모든 결과가 'assignments_result.txt' 파일에 저장되었습니다!");
+//            }
+//        }
+//    }
+//
+//    // ============================================================
+//    // (신규) PORTAL SSO: 로그인(버튼 폼) → auto-submit 추적 → 유저 정보 파싱
+//    // ============================================================
+//
+//
+//
+//
+//}
+
+
+
 // src/main/java/com/smu/capstone/utils/EcampusCrawlerUtil.java
 package com.smu.capstone.utils;
 
 import com.smu.capstone.dto.AssignmentDTO;
 import com.smu.capstone.dto.CourseDTO;
+import com.smu.capstone.dto.ProgressRowDTO;
 import com.smu.capstone.dto.UserDTO;
 import org.apache.hc.client5.http.classic.methods.*;
 import org.apache.hc.client5.http.entity.UrlEncodedFormEntity;
@@ -16,7 +218,6 @@ import org.jsoup.nodes.*;
 import org.jsoup.select.Elements;
 
 import java.io.*;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Matcher;
@@ -29,12 +230,16 @@ public class EcampusCrawlerUtil {
     private static final String MAIN_URL  = "https://ecampus.smu.ac.kr/index.php";
     private static final String ASSIGN_URL_TEMPLATE = "https://ecampus.smu.ac.kr/mod/assign/index.php?id=%s";
 
-    // ====== (신규) 포털 SSO 상수 ======
+    // ====== (신규) 진도 현황 상수 ======
+    private static final String PROGRESS_URL_TEMPLATE = "https://ecampus.smu.ac.kr/report/ubcompletion/user_progress.php?id=%s";
+
+    // ====== (신규) 포털 SSO 상수 (미사용) ======
     private static final String LOGIN_PORTAL_URL = "https://smsso.smu.ac.kr/svc/tk/Auth.do?ac=Y&ifa=N&id=portal&";
     private static final String MAIN_PORTAL_URL  = "https://portal.smu.ac.kr/p/S00/";
 
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
     private static final int    AUTO_SUBMIT_MAX_HOPS = 5;
+
 
     // =========================
     // (기존) 이캠퍼스 수집 메서드
@@ -79,6 +284,8 @@ public class EcampusCrawlerUtil {
                     Matcher matcher = Pattern.compile("id=(\\d+)").matcher(courseLink);
                     if (matcher.find()) {
                         String courseId = matcher.group(1);
+
+                        // 3-1) 과제 목록
                         String assignUrl = String.format(ASSIGN_URL_TEMPLATE, courseId);
                         HttpGet getAssign = new HttpGet(assignUrl);
 
@@ -101,6 +308,9 @@ public class EcampusCrawlerUtil {
                                 course.setAssignments(assigns);
                             }
                         }
+
+                        List<ProgressRowDTO> progressRows = parseUserProgress(httpClient, context, courseId);
+                        course.setProgressRows(progressRows);
                     }
                     courses.add(course);
                 }
@@ -149,6 +359,8 @@ public class EcampusCrawlerUtil {
                     Matcher matcher = Pattern.compile("id=(\\d+)").matcher(courseLink);
                     if (matcher.find()) {
                         String courseId = matcher.group(1);
+
+                        // 과제
                         String assignUrl = String.format(ASSIGN_URL_TEMPLATE, courseId);
                         HttpGet getAssign = new HttpGet(assignUrl);
 
@@ -175,6 +387,25 @@ public class EcampusCrawlerUtil {
                                 }
                             }
                         }
+
+                        // (신규) 진도
+                        List<ProgressRowDTO> progressRows = parseUserProgress(httpClient, context, courseId);
+                        if (progressRows.isEmpty()) {
+                            results.add("    - 진도 현황: 없음\n");
+                        } else {
+                            results.add("    - 진도 현황:");
+                            for (ProgressRowDTO pr : progressRows) {
+                                results.add(String.format(
+                                        "      • [%s] %s | 요구: %s | 총학습: %s | 진도: %s",
+                                        pr.week != null ? pr.week : "-",
+                                        pr.title != null ? pr.title : "-",
+                                        pr.requiredTimeText != null ? pr.requiredTimeText : "-",
+                                        pr.totalTimeText != null ? pr.totalTimeText : "-",
+                                        pr.progressPercent != null ? (pr.progressPercent + "%") : "-"
+                                ));
+                            }
+                            results.add(""); // 개행
+                        }
                     }
                     results.add("=".repeat(50));
                 }
@@ -189,291 +420,172 @@ public class EcampusCrawlerUtil {
     }
 
     // ============================================================
-    // (신규) PORTAL SSO: 로그인(버튼 폼) → auto-submit 추적 → 유저 정보 파싱
+    // (신규) 진도 현황 파싱 로직
     // ============================================================
+    private static List<ProgressRowDTO> parseUserProgress(CloseableHttpClient http, HttpClientContext ctx, String courseId) throws Exception {
+        String url = String.format(PROGRESS_URL_TEMPLATE, courseId);
+        HttpGet get = new HttpGet(url);
+        get.addHeader("User-Agent", UA);
 
-
-    /** 디버깅 HTML 덤프 옵션 포함 오버로드 */
-    public static UserDTO.UserInfo fetchPortalUserInfo(String userId, String userPassword, boolean dumpDebugHtml) throws Exception {
-        try (CloseableHttpClient http = HttpClients.createDefault()) {
-            HttpClientContext ctx = HttpClientContext.create();
-
-            // 1) 로그인 폼 GET → 즉시 문자열로 소비
-            String loginHtml;
-            try (ClassicHttpResponse r = http.executeOpen(null, new HttpGetWithUA(LOGIN_PORTAL_URL), ctx)) {
-                ensure2xx(r, "Login page GET");
-                loginHtml = EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8);
+        try (ClassicHttpResponse resp = http.executeOpen(null, get, ctx)) {
+            int code = resp.getCode();
+            if (code < 200 || code >= 300) {
+                EntityUtils.consumeQuietly(resp.getEntity());
+                return Collections.emptyList();
             }
-            if (dumpDebugHtml) dump("debug_login_get.html", loginHtml);
-
-            // 2) .mt40 > .btn_login 소속 form에서 hidden 포함 수집
-            FormData formData = collectFormFieldsFromLoginButton(loginHtml, LOGIN_PORTAL_URL);
-
-            // 3) user_id / user_password 주입
-            Map<String, String> filled = new LinkedHashMap<>(formData.fields());
-            filled.put("user_id", userId);
-            filled.put("user_password", userPassword);
-
-            // 4) 로그인 POST → 즉시 문자열로 소비
-            String postHtml;
-            String postUrl = formData.actionUrl();
-            HttpPost post = new HttpPost(postUrl);
-            post.addHeader(HttpHeaders.USER_AGENT, UA);
-            post.addHeader(HttpHeaders.REFERER, LOGIN_PORTAL_URL);
-            post.addHeader(HttpHeaders.CONTENT_TYPE, "application/x-www-form-urlencoded");
-            List<NameValuePair> nvps = new ArrayList<>();
-            for (Map.Entry<String, String> e : filled.entrySet()) {
-                nvps.add(new BasicNameValuePair(e.getKey(), e.getValue()));
-            }
-            post.setEntity(new UrlEncodedFormEntity(nvps, StandardCharsets.UTF_8));
-            try (ClassicHttpResponse r = http.executeOpen(null, post, ctx)) {
-                ensureOkOrRedirect(r, "Login POST");
-                postHtml = EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8);
-            }
-            if (dumpDebugHtml) dump("debug_login_post.html", postHtml);
-
-            // 4-1) 자동 제출 폼을 끝까지 추적
-            Page lastPage = new Page(postHtml, postUrl);
-            lastPage = chaseAutoSubmits(http, ctx, lastPage, dumpDebugHtml);
-
-            // (선 요청 페이지에서 이미 유저 정보가 보이는 경우가 있음)
-            Map<String, String> user = parsePortalUser(lastPage.html());
-
-            // 5) 메인 포털 페이지 접근 → 자동 제출이면 다시 끝까지 추적
-            String mainHtml = null;
-            try (ClassicHttpResponse r = http.executeOpen(null, new HttpGetWithUA(MAIN_PORTAL_URL), ctx)) {
-                if (r.getCode() == 200) {
-                    mainHtml = EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8);
-                }
-            }
-            if (dumpDebugHtml && mainHtml != null) dump("debug_main_get.html", mainHtml);
-
-            if (mainHtml != null) {
-                Page mainPage = new Page(mainHtml, MAIN_PORTAL_URL);
-                // 메인 응답이 자동제출 폼이면 끝까지 추적
-                if (Jsoup.parse(mainPage.html(), mainPage.url()).selectFirst("form") != null) {
-                    mainPage = chaseAutoSubmits(http, ctx, mainPage, dumpDebugHtml);
-                }
-                Map<String, String> fromMain = parsePortalUser(mainPage.html());
-                if (!isUserEmpty(fromMain)) {
-                    user = fromMain;
-                }
-            }
-
-            // 마지막 보루: 그래도 비어있으면 lastPage에서 재시도
-            if (isUserEmpty(user)) {
-                if (dumpDebugHtml) dump("debug_main_parsed.html", lastPage.html());
-                user = parsePortalUser(lastPage.html());
-            }
-            if (isUserEmpty(user)) {
-                throw new IllegalStateException("Could not parse user info; possibly still on an intermediate page.");
-            }
-
-            // 프로필 이미지 절대 URL 보정
-            if (user.get("profileImg") != null && !user.get("profileImg").isBlank()) {
-                String abs = URI.create(MAIN_PORTAL_URL).resolve(user.get("profileImg")).toString();
-                user.put("profileImg", abs);
-            }
-
-            return new UserDTO.UserInfo(
-                    user.get("userId"),
-                    user.get("userName"),
-                    user.get("major"),
-                    user.get("profileImg")
-            );
+            String html = EntityUtils.toString(resp.getEntity(), StandardCharsets.UTF_8);
+            return extractProgressRows(html);
         }
     }
 
-
-    // =========================
-    // Helpers (PORTAL)
-    // =========================
-    /** 자동제출 폼을 끝까지 따라가 최종 Page를 반환 */
-    private static Page chaseAutoSubmits(
-            CloseableHttpClient http,
-            HttpClientContext ctx,
-            Page start,
-            boolean dumpDebugHtml
-    ) throws IOException {
-        Page cur = start;
-        for (int i = 0; i < AUTO_SUBMIT_MAX_HOPS; i++) {
-            Page next = followAutoSubmit(http, ctx, cur, dumpDebugHtml);
-            if (next == null) return cur;   // 더 이상 auto-submit 없음 → 최종
-            cur = next;                     // 다음 hop 계속
-        }
-        return cur; // hop 초과 시 현재 페이지 반환
-    }
-    /** user 맵이 비어있거나 userId/userName 둘 다 없는 경우 true */
-    private static boolean isUserEmpty(Map<String, String> user) {
-        if (user == null || user.isEmpty()) return true;
-        String uid = user.get("userId");
-        String uname = user.get("userName");
-        return (uid == null || uid.isBlank()) && (uname == null || uname.isBlank());
-    }
-
-    /** .mt40 > .btn_login 버튼의 소속 form에서 action과 모든 input[name]을 수집 */
-    private static FormData collectFormFieldsFromLoginButton(String loginHtml, String baseUrl) {
-        Document doc = Jsoup.parse(loginHtml, baseUrl);
-
-        Element btn = doc.selectFirst(".mt40 > .btn_login");
-        Element form;
-        if (btn == null) {
-            form = doc.selectFirst("form");
-            if (form == null) throw new IllegalStateException("Login button and form not found on the login page.");
-        } else {
-            form = btn.closest("form");
-            if (form == null) throw new IllegalStateException("Form for login button not found.");
-        }
-
-        Map<String, String> fields = new LinkedHashMap<>();
-        for (Element inp : form.select("input[name]")) {
-            String name = inp.attr("name");
-            String value = inp.hasAttr("value") ? inp.attr("value") : "";
-            fields.put(name, value);
-        }
-
-        String action = form.hasAttr("action") ? form.attr("action") : baseUrl;
-        String actionUrl = URI.create(baseUrl).resolve(action).toString();
-        return new FormData(actionUrl, fields);
-    }
-
-    private static Page followAutoSubmit(
-            CloseableHttpClient http, HttpClientContext ctx,
-            Page startPage, boolean dumpDebugHtml
-    ) throws IOException {
-        Page current = startPage;
-
-        Document doc = Jsoup.parse(current.html(), current.url());
-        Element form = doc.selectFirst("form");
-        if (form == null) return null;
-
-        String method = form.hasAttr("method") ? form.attr("method").toLowerCase() : "post";
-        String action = form.hasAttr("action") ? form.attr("action") : current.url();
-        String actionUrl = URI.create(current.url()).resolve(action).toString();
-
-        List<NameValuePair> nvps = new ArrayList<>();
-        for (Element inp : form.select("input[name]")) {
-            nvps.add(new BasicNameValuePair(inp.attr("name"),
-                    inp.hasAttr("value") ? inp.attr("value") : ""));
-        }
-
-        String nextHtml;
-        int code;
-
-        if ("get".equals(method)) {
-            String uri = actionUrl + buildQuery(nvps);
-            HttpGet get = new HttpGet(uri);
-            get.addHeader(HttpHeaders.USER_AGENT, UA);
-            get.addHeader(HttpHeaders.REFERER, current.url()); // ★ Referer 추가
-            try (ClassicHttpResponse r = http.executeOpen(null, get, ctx)) {
-                code = r.getCode();
-                nextHtml = EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8);
-            } catch (ParseException e) {
-                throw new RuntimeException(e);
-            }
-        } else {
-            HttpPost post = new HttpPost(actionUrl);
-            post.addHeader(HttpHeaders.USER_AGENT, UA);
-            post.addHeader(HttpHeaders.REFERER, current.url()); // ★ Referer 추가
-            post.addHeader(HttpHeaders.CONTENT_TYPE, "application/x-www-form-urlencoded");
-            post.setEntity(new UrlEncodedFormEntity(nvps, StandardCharsets.UTF_8));
-            try (ClassicHttpResponse r = http.executeOpen(null, post, ctx)) {
-                code = r.getCode();
-                nextHtml = EntityUtils.toString(r.getEntity(), StandardCharsets.UTF_8);
-            } catch (ParseException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        if (dumpDebugHtml) dump("debug_auto_submit_hop.html", nextHtml);
-        // 200/302/303 외 응답이어도 일단 받은 페이지 반환해서 상위에서 판단
-        return new Page(nextHtml, actionUrl);
-    }
-
-
-
-    /** 메인(포털) HTML에서 유저 정보 파싱 */
-    private static Map<String, String> parsePortalUser(String html) {
+    private static List<ProgressRowDTO> extractProgressRows(String html) {
         Document doc = Jsoup.parse(html);
-        Map<String, String> out = new HashMap<>();
-
-        // 이름
-        Element nameEl = doc.selectFirst("li.name");
-        if (nameEl != null) {
-            String t = nameEl.text().trim();
-            int idx = t.indexOf("님");
-            out.put("userName", idx >= 0 ? t.substring(0, idx).trim() : t);
+        Element table = doc.selectFirst("table.user_progress");
+        if (table == null) {
+            // class가 조금 다를 가능성 대비: 테이블 헤더에 '강의 자료'가 있는 테이블 추정
+            for (Element t : doc.select("table")) {
+                String headText = t.selectFirst("thead") != null ? t.selectFirst("thead").text() : "";
+                if (headText.contains("강의 자료") && headText.contains("총 학습시간") && headText.contains("진도율")) {
+                    table = t;
+                    break;
+                }
+            }
         }
+        if (table == null) return Collections.emptyList();
 
-        // 전공/학번
-        Element majorEl = doc.selectFirst("li.major");
-        if (majorEl != null) {
-            out.put("major", majorEl.text().trim());
-            String uid = majorEl.hasAttr("data-uid") ? majorEl.attr("data-uid").trim() : null;
-            if (uid != null && !uid.isBlank()) out.put("userId", uid);
+        Element tbody = table.selectFirst("tbody");
+        if (tbody == null) return Collections.emptyList();
+
+        List<ProgressRowDTO> out = new ArrayList<>();
+        String currentWeek = null;
+
+        for (Element tr : tbody.select("> tr")) {
+            Elements tds = tr.select("> td");
+            if (tds.isEmpty()) continue;
+
+            // 주(week) 갱신
+            Element first = tds.get(0);
+            Element section = first.selectFirst("div.sectiontitle");
+            boolean hasWeekCell = section != null;
+            if (hasWeekCell) {
+                currentWeek = Optional.ofNullable(section.attr("data-original-title"))
+                        .filter(s -> !s.isEmpty())
+                        .orElse(section.text().trim());
+            }
+
+            int base = hasWeekCell ? 1 : 0; // 주 셀 유무에 따라 컬럼 오프셋
+
+            // 칼럼 안전 접근
+            Element lecTd   = getTd(tds, base);
+            Element reqTd   = getTd(tds, base + 1);
+            Element totalTd = getTd(tds, base + 2);
+            Element progTd  = getTd(tds, base + 3);
+
+            // 완전 빈 행(&nbsp;)은 스킵
+            if (isEmptyCell(lecTd) && isEmptyCell(reqTd) && isEmptyCell(totalTd) && isEmptyCell(progTd)) {
+                continue;
+            }
+
+            ProgressRowDTO row = new ProgressRowDTO();
+            row.week = currentWeek;
+
+            // 강의 자료(아이콘/공백 제거)
+            if (lecTd != null) {
+                row.title = lecTd.text().trim();
+                if ("".equals(row.title) || "\u00a0".equals(row.title)) row.title = null;
+            }
+
+            // 출석인정 요구시간
+            if (reqTd != null) {
+                String txt = reqTd.text().trim();
+                row.requiredTimeText = normalizeNullDash(txt);
+                row.requiredTimeSec  = parseTimeToSeconds(row.requiredTimeText);
+            }
+
+            // 총 학습시간 (버튼/줄바꿈 → 첫 텍스트 노드만)
+            if (totalTd != null) {
+                String firstText = firstTextNode(totalTd);
+                row.totalTimeText = normalizeNullDash(firstText);
+                row.totalTimeSec  = parseTimeToSeconds(row.totalTimeText);
+            }
+
+            // 진도율
+            if (progTd != null) {
+                String p = progTd.text().trim();
+                Matcher m = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*%").matcher(p);
+                row.progressPercent = m.find() ? Double.parseDouble(m.group(1)) : null;
+            }
+
+            // 최소 1개라도 값이 있으면 추가
+            if (row.title != null || row.requiredTimeText != null || row.totalTimeText != null || row.progressPercent != null) {
+                out.add(row);
+            }
         }
-
-        // 프로필 이미지
-        Element imgEl = doc.selectFirst("p.user img");
-        if (imgEl != null && imgEl.hasAttr("src")) {
-            out.put("profileImg", imgEl.attr("src").trim());
-        }
-
         return out;
     }
 
-    // =========================
-    // 공통 유틸
-    // =========================
-
-    private static void ensure2xx(ClassicHttpResponse r, String label) {
-        int code = r.getCode();
-        if (code < 200 || code >= 300) {
-            throw new IllegalStateException(label + " failed: HTTP " + code);
-        }
+    // ---------- helpers ----------
+    private static Element getTd(Elements tds, int idx) {
+        return idx >= 0 && idx < tds.size() ? tds.get(idx) : null;
     }
 
-    private static void ensureOkOrRedirect(ClassicHttpResponse r, String label) {
-        int code = r.getCode();
-        if (!(code == 200 || code == 302 || code == 303)) {
-            throw new IllegalStateException(label + " failed: HTTP " + code);
-        }
+    private static boolean isEmptyCell(Element td) {
+        if (td == null) return true;
+        String txt = td.text().trim();
+        return txt.isEmpty() || "-".equals(txt) || "\u00a0".equals(txt);
     }
 
-    private static String buildQuery(List<NameValuePair> nvps) {
-        if (nvps == null || nvps.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder("?");
-        for (int i = 0; i < nvps.size(); i++) {
-            NameValuePair p = nvps.get(i);
-            sb.append(urlEncode(p.getName())).append("=").append(urlEncode(p.getValue()));
-            if (i + 1 < nvps.size()) sb.append("&");
-        }
-        return sb.toString();
+    private static String normalizeNullDash(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        if (t.isEmpty() || "-".equals(t) || "\u00a0".equals(t)) return null;
+        return t;
     }
 
-    private static String urlEncode(String s) {
+    /**
+     * td 안에서 첫 번째 텍스트 노드만 추출 (버튼/자식 요소 텍스트 제외)
+     */
+    private static String firstTextNode(Element td) {
+        if (td == null) return null;
+        for (Node node : td.childNodes()) {
+            if (node instanceof TextNode) {
+                String s = ((TextNode) node).text().trim();
+                if (!s.isEmpty()) return s;
+            }
+        }
+        // fallback: 버튼 텍스트 제거
+        String whole = td.text();
+        whole = whole.replaceAll("\\b상세보기\\s*\\(\\d+\\)", "").trim();
+        return whole.isEmpty() ? null : whole;
+    }
+
+    /**
+     * "HH:MM:SS" 또는 "MM:SS" → 초 단위로 변환. 부적합/빈 값은 null
+     */
+    private static Integer parseTimeToSeconds(String t) {
+        if (t == null) return null;
+        String s = t.trim();
+        if (s.isEmpty()) return null;
+        String[] parts = s.split(":");
+        if (parts.length < 2 || parts.length > 3) return null;
         try {
-            return java.net.URLEncoder.encode(s, StandardCharsets.UTF_8);
-        } catch (Exception e) {
-            return s;
+            if (parts.length == 2) {
+                int mm = Integer.parseInt(parts[0]);
+                int ss = Integer.parseInt(parts[1]);
+                return mm * 60 + ss;
+            } else {
+                int hh = Integer.parseInt(parts[0]);
+                int mm = Integer.parseInt(parts[1]);
+                int ss = Integer.parseInt(parts[2]);
+                return hh * 3600 + mm * 60 + ss;
+            }
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
-    private static void dump(String filename, String html) {
-        try (Writer w = new OutputStreamWriter(new FileOutputStream(filename), StandardCharsets.UTF_8)) {
-            w.write(html);
-        } catch (Exception ignore) {}
-    }
+    // ============================================================
+    // (신규) PORTAL SSO: 미구현 (자리만 유지)
+    // ============================================================
 
-    // 내부 전달용 모델 (응답 객체를 넘기지 않고 문자열/URL만 보관)
-    private record Page(String html, String url) {}
-    private record FormData(String actionUrl, Map<String, String> fields) {}
-
-    // UA 포함 GET
-    private static final class HttpGetWithUA extends HttpGet {
-        public HttpGetWithUA(String uri) {
-            super(uri);
-            addHeader(HttpHeaders.USER_AGENT, UA);
-        }
-    }
 }
